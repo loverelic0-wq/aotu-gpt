@@ -1,0 +1,21 @@
+{
+  "name": "aotu-gpt",
+  "version": "0.1.0",
+  "description": "凹凸 GPT —— GPT Image 统一出图工作台 / 把包装·展台·展位·立牌·手札·绘本·随机风格 7 个 prompt 场景收纳进一个带任务队列 + SQLite 历史的 WebUI（参考 ilab-gpt-conjure，沿用本库 6 个设计应用同栈 Node+Hono+TS）",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch server.ts",
+    "start": "tsx server.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "dotenv": "^16.4.7",
+    "hono": "^4.6.14"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

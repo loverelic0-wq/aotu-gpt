@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>凹凸 GPT · 出图工作台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css?v=10" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- ===== Sidebar ===== -->
+      <aside class="side">
+        <div class="brand">
+          <div class="brand-mark">凹凸</div>
+          <div>
+            <div class="brand-name">凹凸 GPT</div>
+            <div class="brand-sub">GPT Image 出图工作台</div>
+          </div>
+        </div>
+
+        <div class="tabs" id="tabs"></div>
+
+        <div class="side-label">场景</div>
+        <div class="presets" id="presets"></div>
+
+        <div class="side-foot">
+          <div class="seg" id="themeSeg"></div>
+          <button class="settings-btn" id="settingsBtn"></button>
+          <div class="status" id="status"></div>
+        </div>
+      </aside>
+
+      <!-- ===== Main ===== -->
+      <main class="main">
+        <div class="main-inner">
+          <!-- 生成视图 -->
+          <div id="view-gen">
+            <div id="keyBanner"></div>
+            <div class="head">
+              <div class="head-l">
+                <h1 class="h-title" id="hTitle">—</h1>
+                <p class="h-desc" id="hDesc"></p>
+                <div class="h-meta" id="hMeta"></div>
+              </div>
+            </div>
+
+            <div class="grid">
+              <div class="card">
+                <div class="form">
+                  <div class="form-grid" id="genForm"></div>
+                  <div class="row3" id="genControls" style="margin-top: 16px"></div>
+                  <div class="actions">
+                    <button class="btn-primary" id="genBtn"></button>
+                    <button class="btn-ghost" id="previewBtn"></button>
+                  </div>
+                </div>
+                <div id="promptBox"></div>
+                <div class="form-msg" id="formMsg"></div>
+              </div>
+
+              <div class="result">
+                <div class="result-head">
+                  <h3><span class="sq"></span> 结果</h3>
+                  <div class="runstat" id="runstat"></div>
+                </div>
+                <div class="result-body" id="resultBody"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 历史视图 -->
+          <div id="view-his" class="hidden">
+            <div class="head">
+              <div class="head-l">
+                <h1 class="h-title">历史产出</h1>
+                <p class="h-desc">所有场景生成的作品都归档于此，可放大、下载，或作为新一轮的参数复用。</p>
+                <div class="h-meta" id="hisMeta"></div>
+              </div>
+            </div>
+            <div class="hist-filters" id="hisFilters"></div>
+            <div class="hist-grid" id="histGrid"></div>
+            <div class="pager" id="histPager"></div>
+          </div>
+        </div>
+      </main>
+
+      <div class="fabs">
+        <button class="fab" id="fabHelp" title="帮助"></button>
+      </div>
+    </div>
+
+    <div id="modal"></div>
+
+    <script src="/app.js?v=10"></script>
+  </body>
+</html>
