@@ -378,7 +378,10 @@ async function pollTasks() {
   }
 }
 
+// 比例预设的真实输出像素（模型只出 1024x1536 / 1536x1024），缩略图框按真实比例显示
+const RATIO_REAL = { "3:4": "1024 / 1536", "9:16": "1024 / 1536", "4:3": "1536 / 1024", "16:9": "1536 / 1024" };
 function arOf(size) {
+  if (RATIO_REAL[size]) return RATIO_REAL[size];
   const m = /^(\d+)x(\d+)$/.exec(size || "");
   return m ? `${m[1]} / ${m[2]}` : "3 / 2";
 }

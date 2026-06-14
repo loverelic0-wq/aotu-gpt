@@ -122,15 +122,22 @@ async function runTask(task: Task): Promise<void> {
     task.title = built.title;
     if (built.resolvedArgs) storedArgs = { ...task.args, ...built.resolvedArgs };
 
+    // 解析尺寸选项：比例预设（如 9:16）映射到模型支持的真实 size，并追加一段构图提示
+    const sizeValue = task.size || scene.defaultSize;
+    const sizeOpt = scene.sizeOptions.find((o) => o.value === sizeValue);
+    const apiSize = sizeOpt?.apiSize || sizeValue;
+    const ratioClause = sizeOpt?.ratioClause ?? "";
+
     // 有参考图：prompt 末尾追加"以真实产品为准"约束；历史只存数量，不存图片字节
     const nRef = task.refImages?.length ?? 0;
-    const finalPrompt = nRef ? built.prompt + referenceClause(nRef) : built.prompt;
+    let finalPrompt = built.prompt + ratioClause;
+    if (nRef) finalPrompt += referenceClause(nRef);
     task.prompt = finalPrompt;
     if (nRef) storedArgs = { ...storedArgs, __refs: String(nRef) };
 
     const result = await generateImage({
       prompt: finalPrompt,
-      size: task.size || scene.defaultSize,
+      size: apiSize,
       quality: task.quality,
       fileHint: `${scene.id}_${built.title}`,
       refImages: task.refImages,

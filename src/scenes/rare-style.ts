@@ -3,7 +3,7 @@
 //   wiki：obstian/wiki/topics/midjourney/rare-style-explorer-automated-style-exploration.md
 // 玩法：给一个主体，从风格库按 combo_grammar 随机抽样填槽 + 反跑偏负面清单。
 //   配合工作台的「数量」批量出图 = 一次出 N 张各不相同的随机风格图（自动化灵感采样的迷你版）。
-import { type Scene } from "./types.js";
+import { RATIO_SIZES, type Scene } from "./types.js";
 import { BASE_CATEGORY_OPTIONS, RICHNESS_OPTIONS, comboFromIds, libSize, sampleCombo } from "../style-sampler.js";
 
 // 反跑偏后缀（库内 prompt_templates 的「反跑偏后缀」）
@@ -19,6 +19,7 @@ export const rareStyleScene: Scene = {
     { value: "1024x1024", label: "1024×1024（1:1）" },
     { value: "1024x1536", label: "1024×1536（2:3 竖版）" },
     { value: "1536x1024", label: "1536×1024（3:2 横版）" },
+    ...RATIO_SIZES,
     { value: "auto", label: "auto" },
   ],
   fields: [

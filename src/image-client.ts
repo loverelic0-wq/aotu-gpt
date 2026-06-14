@@ -62,6 +62,8 @@ function diagnose(msg: string, ctx: { baseUrl: string; model: string; size?: str
     return `模型 "${ctx.model}" 在 ${ctx.baseUrl} 不可用 / 在「设置」里点「获取模型列表」选对的 model`;
   if (/size|dimension/i.test(msg)) return `尺寸 "${ctx.size}" 不支持。换 1024x1024 / 1024x1536 / 1536x1024`;
   if (/quality/i.test(msg)) return "quality 参数不支持。试不传 quality";
+  if (/没有可用\s*token|无可用渠道|无可用通道|no available (channel|token|provider)|渠道.*(禁用|不可用)|当前分组.*下.*没有可用/i.test(msg))
+    return `中转站「${ctx.baseUrl.replace(/\/v1$/, "")}」给模型 "${ctx.model}" 挂的上游渠道暂时全部下线/耗尽。换个模型（设置→获取模型列表）或稍后重试`;
   if (/billing|quota|insufficient|余额|hard limit/i.test(msg))
     return `账户额度不足 / 这条 channel 上游余额耗尽。登 ${ctx.baseUrl.replace(/\/v1$/, "")} 检查`;
   if (/unauthor|invalid.*(key|token)|无效|令牌|401/i.test(msg)) return "key 无效 / 已停用 / 在「设置」里换 API Key";

@@ -26,8 +26,16 @@ export interface FieldSpec {
 }
 
 export interface SizeOption {
+  /** 下拉值；也是入库 / 徽标显示用的标识。可以是真实尺寸（"1024x1536"）或比例预设（"9:16"） */
   value: string;
   label: string;
+  /**
+   * 实际发给图像 API 的尺寸。省略时 = value 本身。
+   * 模型只认 1024x1024 / 1024x1536 / 1536x1024 三种，所以"比例预设"在这里映射到最接近的真实尺寸。
+   */
+  apiSize?: string;
+  /** 选中该项时追加到 prompt 末尾的构图提示（比例预设用，靠提示词把构图往该画幅靠） */
+  ratioClause?: string;
 }
 
 export interface Scene {
@@ -76,10 +84,32 @@ export function toMeta(s: Scene): SceneMeta {
   return meta;
 }
 
-/** 通用尺寸候选（gpt-image-1 支持） */
+// 比例预设：模型只认三种真实尺寸，这里把额外比例映射到「最接近的真实尺寸 + 一段构图提示」。
+// 出图实际像素仍是 1024x1536（竖）或 1536x1024（横），靠 prompt 把构图往目标画幅靠，故标「近似」。
+function ratioHint(ratio: string): string {
+  return `\n\n【画幅比例】请按 ${ratio} 的画幅比例组织整体构图：主体位置、视觉重心与留白都服务于该比例，让画面在该比例下结构完整、平衡饱满，不要把主要内容挤在中间留大片空白。`;
+}
+
+/** 竖向比例预设（映射到 1024x1536） */
+export const RATIO_SIZES_PORTRAIT: SizeOption[] = [
+  { value: "3:4", label: "3:4 竖版（近似）", apiSize: "1024x1536", ratioClause: ratioHint("3:4（竖向）") },
+  { value: "9:16", label: "9:16 竖屏（近似）", apiSize: "1024x1536", ratioClause: ratioHint("9:16（竖屏）") },
+];
+
+/** 横向比例预设（映射到 1536x1024） */
+export const RATIO_SIZES_LANDSCAPE: SizeOption[] = [
+  { value: "4:3", label: "4:3 横版（近似）", apiSize: "1536x1024", ratioClause: ratioHint("4:3（横向）") },
+  { value: "16:9", label: "16:9 宽屏（近似）", apiSize: "1536x1024", ratioClause: ratioHint("16:9（宽屏）") },
+];
+
+/** 全部比例预设 */
+export const RATIO_SIZES: SizeOption[] = [...RATIO_SIZES_PORTRAIT, ...RATIO_SIZES_LANDSCAPE];
+
+/** 通用尺寸候选（三种真实尺寸 + 比例预设） */
 export const COMMON_SIZES: SizeOption[] = [
   { value: "1024x1536", label: "1024×1536（2:3 竖版）" },
   { value: "1024x1024", label: "1024×1024（1:1 方图）" },
   { value: "1536x1024", label: "1536×1024（3:2 横版）" },
+  ...RATIO_SIZES,
   { value: "auto", label: "auto（由模型决定）" },
 ];

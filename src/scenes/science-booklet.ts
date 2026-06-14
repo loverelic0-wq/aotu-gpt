@@ -1,7 +1,7 @@
 // 场景：导览式科普绘本
 // 源：science-booklet-app/prompts/science-booklet-system.ts（MrLarus / 2026-05-25）
 // 单插槽（topic）+ 可选（主色调 / 风格方向）+ 横版 4:3
-import { type Scene } from "./types.js";
+import { RATIO_SIZES_LANDSCAPE, type Scene } from "./types.js";
 
 export const scienceBookletScene: Scene = {
   id: "science-booklet",
@@ -12,6 +12,7 @@ export const scienceBookletScene: Scene = {
   sizeOptions: [
     { value: "1536x1024", label: "1536×1024（3:2 横版）" },
     { value: "1024x1024", label: "1024×1024（1:1）" },
+    ...RATIO_SIZES_LANDSCAPE,
     { value: "auto", label: "auto" },
   ],
   fields: [

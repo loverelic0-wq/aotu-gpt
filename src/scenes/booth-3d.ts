@@ -1,6 +1,6 @@
 // 场景 #7：3D 品牌展台 / 展位渲染
 // 源：booth-3d-app/prompts/booth-3d-system.ts（MrLarus #7 / 2026-04-26）
-import { type Scene } from "./types.js";
+import { RATIO_SIZES_LANDSCAPE, type Scene } from "./types.js";
 
 export const booth3dScene: Scene = {
   id: "booth-3d",
@@ -11,6 +11,7 @@ export const booth3dScene: Scene = {
   sizeOptions: [
     { value: "1536x1024", label: "1536×1024（3:2 横版）" },
     { value: "1024x1024", label: "1024×1024（1:1）" },
+    ...RATIO_SIZES_LANDSCAPE,
     { value: "auto", label: "auto" },
   ],
   fields: [
