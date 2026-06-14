@@ -120,7 +120,7 @@ function renderRefUpload() {
     <div class="ref-head"><span class="lab">参考图（可选）</span><span class="ref-tip">真实产品 / 物料，最多 ${MAX_REFS} 张</span></div>
     ${full ? "" : `<div class="ref-zone" id="refZone">${IC.upload()}<div class="rz-main">拖入图片 · 点击选择 · 粘贴 Ctrl+V</div><div class="rz-sub">接入后以你的真实产品实物为准出图（图生图）</div></div>`}
     ${refs.length ? `<div class="ref-grid">${thumbs}</div>` : ""}
-    ${refs.length ? `<div class="ref-note">${IC.spark()} 已接 ${refs.length} 张参考图 → 本次走「图生图」，忠实还原真实产品</div>` : ""}
+    ${refs.length ? `<div class="ref-note">✓ 已接 ${refs.length} 张参考图 → 本次走「图生图」，忠实还原真实产品</div>` : ""}
   </div>`;
   const zone = $("#refZone");
   if (zone) {
