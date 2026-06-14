@@ -16,6 +16,27 @@ export interface GenerateInput {
   quality?: string;
   /** 落盘文件名前缀（场景 id + 标题），仅做可读性 */
   fileHint: string;
+  /** 参考图（data URL 数组）。非空时走 /images/edits 以真实素材为基底出图 */
+  refImages?: string[];
+}
+
+/** data:<mime>;base64,<...> → Blob（参考图用） */
+function dataUrlToBlob(src: string): { blob: Blob; filename: string } | null {
+  const m = /^data:([^;,]+);base64,(.+)$/.exec(src || "");
+  if (!m) return null;
+  try {
+    const buf = Buffer.from(m[2], "base64");
+    const mime = m[1] || "image/png";
+    const ext = /jpe?g/i.test(mime) ? "jpg" : /webp/i.test(mime) ? "webp" : "png";
+    return { blob: new Blob([buf], { type: mime }), filename: `ref.${ext}` };
+  } catch {
+    return null;
+  }
+}
+
+/** 有参考图时追加到 prompt 末尾的约束（以真实产品为准） */
+export function referenceClause(n: number): string {
+  return `\n\n【参考图】已提供 ${n} 张真实产品 / 素材参考图。请严格以参考图中的真实产品实物为准：产品的外观、形状、比例、颜色、Logo、文字、材质都要忠实还原参考图，不要臆造、不要替换成其它产品；将其自然合理地融入上述要求的画面、版式与场景中。`;
 }
 
 export interface GenerateOutput {
@@ -60,22 +81,35 @@ export async function generateImage(input: GenerateInput): Promise<GenerateOutpu
   const { apiKey, baseUrl, model } = getSettings();
   if (!apiKey) throw new ImageGenError("API Key 未配置", "点右上角「设置」填入 API Key");
 
-  const payload: Record<string, unknown> = {
-    model,
-    prompt: input.prompt,
-    size: input.size ?? "1024x1024",
-    n: 1,
-  };
-  if (input.quality) payload.quality = input.quality;
+  // 解析参考图（data URL）→ Blob；有参考图就走 /images/edits 多段表单，否则 /images/generations
+  const refBlobs = (input.refImages || []).map(dataUrlToBlob).filter((b): b is { blob: Blob; filename: string } => Boolean(b));
 
   const t0 = Date.now();
   let resp: Response;
   try {
-    resp = await fetch(`${baseUrl}/images/generations`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload),
-    });
+    if (refBlobs.length) {
+      const form = new FormData();
+      form.append("model", model);
+      form.append("prompt", input.prompt);
+      if (input.size && input.size !== "auto") form.append("size", input.size);
+      if (input.quality) form.append("quality", input.quality);
+      form.append("n", "1");
+      const field = refBlobs.length > 1 ? "image[]" : "image";
+      for (const r of refBlobs) form.append(field, r.blob, r.filename);
+      resp = await fetch(`${baseUrl}/images/edits`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" }, // 不要手动设 Content-Type，让 fetch 带 multipart boundary
+        body: form,
+      });
+    } else {
+      const payload: Record<string, unknown> = { model, prompt: input.prompt, size: input.size ?? "1024x1024", n: 1 };
+      if (input.quality) payload.quality = input.quality;
+      resp = await fetch(`${baseUrl}/images/generations`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new ImageGenError(msg, diagnose(msg, { baseUrl, model, size: input.size }));

@@ -2,7 +2,7 @@
 // 每个任务在「运行时」才调 scene.build()，这样随机风格场景每个任务都抽到不同组合。
 // 任务终态（done/failed）写入 SQLite 历史；内存里保留最近若干条供前端轮询。
 import { getScene } from "./scenes/registry.js";
-import { generateImage, ImageGenError } from "./image-client.js";
+import { generateImage, ImageGenError, referenceClause } from "./image-client.js";
 import { insertGeneration } from "./db.js";
 
 export type TaskStatus = "pending" | "running" | "done" | "failed";
@@ -24,6 +24,8 @@ export interface Task {
   createdAt: number;
   startedAt: number | null;
   finishedAt: number | null;
+  /** 参考图 data URL（仅内存，不入库；用于 /images/edits） */
+  refImages?: string[];
 }
 
 const CONCURRENCY = Math.max(1, Number(process.env.QUEUE_CONCURRENCY ?? 2));
@@ -46,6 +48,8 @@ export interface EnqueueSpec {
   quality?: string;
   /** 批量数量：同一组 args 排 n 个任务（随机风格场景会各自抽到不同组合） */
   count?: number;
+  /** 参考图 data URL 数组（可选）。非空时本次出图以这些真实素材为基底 */
+  refImages?: string[];
 }
 
 /** 入队前轻量校验必填项；返回错误字符串或 null */
@@ -60,7 +64,7 @@ export function validateSpec(spec: EnqueueSpec): string | null {
   return null;
 }
 
-export function enqueue(spec: EnqueueSpec): Task[] {
+export function enqueue(spec: EnqueueSpec): PublicTask[] {
   const scene = getScene(spec.sceneId)!;
   const n = Math.min(8, Math.max(1, spec.count ?? 1));
   const created: Task[] = [];
@@ -83,6 +87,7 @@ export function enqueue(spec: EnqueueSpec): Task[] {
       createdAt: Date.now(),
       startedAt: null,
       finishedAt: null,
+      refImages: spec.refImages && spec.refImages.length ? spec.refImages : undefined,
     };
     tasks.set(id, task);
     pending.push(id);
@@ -90,7 +95,7 @@ export function enqueue(spec: EnqueueSpec): Task[] {
   }
   prune();
   schedule();
-  return created;
+  return created.map(strip);
 }
 
 function schedule(): void {
@@ -115,14 +120,20 @@ async function runTask(task: Task): Promise<void> {
   try {
     const built = scene.build(task.args);
     task.title = built.title;
-    task.prompt = built.prompt;
     if (built.resolvedArgs) storedArgs = { ...task.args, ...built.resolvedArgs };
 
+    // 有参考图：prompt 末尾追加"以真实产品为准"约束；历史只存数量，不存图片字节
+    const nRef = task.refImages?.length ?? 0;
+    const finalPrompt = nRef ? built.prompt + referenceClause(nRef) : built.prompt;
+    task.prompt = finalPrompt;
+    if (nRef) storedArgs = { ...storedArgs, __refs: String(nRef) };
+
     const result = await generateImage({
-      prompt: built.prompt,
+      prompt: finalPrompt,
       size: task.size || scene.defaultSize,
       quality: task.quality,
       fileHint: `${scene.id}_${built.title}`,
+      refImages: task.refImages,
     });
 
     task.file = result.file;
@@ -177,8 +188,15 @@ function prune(): void {
     .forEach((t) => tasks.delete(t.id));
 }
 
-export function listTasks(): Task[] {
-  return [...tasks.values()].sort((a, b) => b.createdAt - a.createdAt);
+// 对外的任务形状：去掉沉重的参考图 data URL，只留数量
+export type PublicTask = Omit<Task, "refImages"> & { refCount: number };
+function strip(t: Task): PublicTask {
+  const { refImages, ...rest } = t;
+  return { ...rest, refCount: refImages?.length ?? 0 };
+}
+
+export function listTasks(): PublicTask[] {
+  return [...tasks.values()].sort((a, b) => b.createdAt - a.createdAt).map(strip);
 }
 
 export function queueStats(): { running: number; pending: number; concurrency: number } {

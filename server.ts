@@ -5,7 +5,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { getScene, listSceneMeta } from "./src/scenes/registry.js";
 import { enqueue, listTasks, queueStats, validateSpec, type EnqueueSpec } from "./src/queue.js";
 import { getGeneration, queryHistory, sceneCounts } from "./src/db.js";
-import { ImageGenError, listModels } from "./src/image-client.js";
+import { ImageGenError, listModels, referenceClause } from "./src/image-client.js";
 import { getPublicSettings, saveSettings } from "./src/settings.js";
 
 const PORT = Number(process.env.PORT ?? 4800);
@@ -76,7 +76,7 @@ app.post("/api/tasks", async (c) => {
 
 // 预览 prompt（不出图）。随机风格场景每次预览会重新抽样，仅供参考。
 app.post("/api/preview", async (c) => {
-  let body: { sceneId?: string; args?: Record<string, string> };
+  let body: { sceneId?: string; args?: Record<string, string>; refCount?: number };
   try {
     body = await c.req.json();
   } catch {
@@ -86,7 +86,9 @@ app.post("/api/preview", async (c) => {
   if (!scene) return c.json({ error: "未知场景" }, 400);
   try {
     const built = scene.build(body.args ?? {});
-    return c.json({ prompt: built.prompt, title: built.title });
+    const n = Number(body.refCount) || 0;
+    const prompt = n ? built.prompt + referenceClause(n) : built.prompt;
+    return c.json({ prompt, title: built.title });
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);
   }

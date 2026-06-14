@@ -33,6 +33,7 @@ const IC = {
   chat: svg('<path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"/>'),
   sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  upload: svg('<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>'),
 };
 
 /* 每个场景一个渐变缩略色（移植自设计稿调色板） */
@@ -66,8 +67,70 @@ const state = {
   pollTimer: null,
   lastSig: null,
   promptOpen: false,
+  refs: [], // 参考图 data URL 数组
   hist: { page: 1, scene: "all", status: "all", q: "" },
 };
+const MAX_REFS = 4;
+
+/* ---------------- 参考图：缩放 + 读取为 data URL ---------------- */
+function fileToDataURL(file, maxDim = 1536) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (Math.max(w, h) > maxDim) { const s = maxDim / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL("image/jpeg", 0.9));
+      };
+      img.onerror = reject;
+      img.src = fr.result;
+    };
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+
+async function addRefFiles(fileList) {
+  const files = [...(fileList || [])].filter((f) => f.type && f.type.startsWith("image/"));
+  const room = MAX_REFS - state.refs.length;
+  for (const f of files.slice(0, room)) {
+    try { state.refs.push(await fileToDataURL(f)); } catch {}
+  }
+  renderRefUpload();
+}
+
+function pickRefFiles() {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "image/*";
+  inp.multiple = true;
+  inp.onchange = () => addRefFiles(inp.files);
+  inp.click();
+}
+
+function renderRefUpload() {
+  const refs = state.refs;
+  const full = refs.length >= MAX_REFS;
+  const thumbs = refs.map((src, i) => `<div class="ref-thumb"><img src="${src}"/><div class="rm" data-rmref="${i}" title="移除">×</div></div>`).join("");
+  $("#refUpload").innerHTML = `<div class="ref-block">
+    <div class="ref-head"><span class="lab">参考图（可选）</span><span class="ref-tip">真实产品 / 物料，最多 ${MAX_REFS} 张</span></div>
+    ${full ? "" : `<div class="ref-zone" id="refZone">${IC.upload()}<div class="rz-main">拖入图片 · 点击选择 · 粘贴 Ctrl+V</div><div class="rz-sub">接入后以你的真实产品实物为准出图（图生图）</div></div>`}
+    ${refs.length ? `<div class="ref-grid">${thumbs}</div>` : ""}
+    ${refs.length ? `<div class="ref-note">${IC.spark()} 已接 ${refs.length} 张参考图 → 本次走「图生图」，忠实还原真实产品</div>` : ""}
+  </div>`;
+  const zone = $("#refZone");
+  if (zone) {
+    zone.onclick = pickRefFiles;
+    zone.ondragover = (e) => { e.preventDefault(); zone.classList.add("drag"); };
+    zone.ondragleave = () => zone.classList.remove("drag");
+    zone.ondrop = (e) => { e.preventDefault(); zone.classList.remove("drag"); addRefFiles(e.dataTransfer.files); };
+  }
+  $$("#refUpload [data-rmref]").forEach((b) => (b.onclick = () => { state.refs.splice(Number(b.dataset.rmref), 1); renderRefUpload(); }));
+}
 
 /* ===================== 初始化 ===================== */
 async function init() {
@@ -89,6 +152,12 @@ async function init() {
 
   selectScene(state.scenes[0].id);
   bindHistory();
+  // 粘贴图片（生成页）→ 作为参考图
+  document.addEventListener("paste", (e) => {
+    if (state.tab !== "gen") return;
+    const imgs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
+    if (imgs.length) { e.preventDefault(); addRefFiles(imgs); }
+  });
   pollTasks();
 }
 
@@ -182,6 +251,8 @@ function selectScene(id) {
 
   renderForm(scene);
   renderControls(scene);
+  state.refs = [];
+  renderRefUpload();
   state.promptOpen = false;
   $("#promptBox").innerHTML = "";
   $("#formMsg").textContent = "";
@@ -249,6 +320,7 @@ async function submitGenerate() {
     size: controlVal("__size"),
     quality: controlVal("__qual") || undefined,
     count: Number(controlVal("__count")) || 1,
+    refImages: state.refs.length ? state.refs : undefined,
   };
   btn.disabled = true;
   btn.innerHTML = `${IC.redo("spin")} 生成中…`;
@@ -277,7 +349,7 @@ async function togglePreview() {
     const r = await api("/api/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sceneId: state.current.id, args: collectArgs() }),
+      body: JSON.stringify({ sceneId: state.current.id, args: collectArgs(), refCount: state.refs.length }),
     });
     state.promptOpen = true;
     $("#promptBox").innerHTML = `<div class="prompt-box">

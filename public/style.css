@@ -525,3 +525,26 @@ html[data-theme="light"] .brand-mark { color: #3a1d10; }
 .set-msg.err { color: var(--a2); } .set-msg.ok { color: var(--good); }
 .chk { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx-2); cursor: pointer; margin: 8px 0 4px; }
 .clear-link { color: var(--a2); cursor: pointer; }
+
+/* ---------- 参考图上传（拖拽 / 点击 / 粘贴） ---------- */
+.ref-block { margin-top: 16px; }
+.ref-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ref-head .lab { font-size: 12px; font-weight: 700; color: var(--tx-2); }
+.ref-head .ref-tip { font-size: 11px; color: var(--tx-4); }
+.ref-zone {
+  border: 1.5px dashed var(--line-strong); border-radius: var(--r-md);
+  padding: 16px; display: grid; place-items: center; gap: 6px; text-align: center;
+  color: var(--tx-3); cursor: pointer; transition: all .16s var(--ease);
+  background: radial-gradient(140px 70px at 50% 0%, rgba(255,122,90,.06), transparent 70%);
+}
+.ref-zone:hover, .ref-zone.drag { border-color: var(--accent-line); color: var(--tx-2); background: var(--accent-soft); }
+.ref-zone svg { width: 22px; height: 22px; opacity: .7; }
+.ref-zone .rz-main { font-size: 12.5px; font-weight: 600; }
+.ref-zone .rz-sub { font-size: 11px; color: var(--tx-4); }
+.ref-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.ref-thumb { position: relative; width: 72px; height: 72px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line-2); background: var(--inset); }
+.ref-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref-thumb .rm { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+  background: rgba(8,7,6,.7); color: #fff; font-size: 14px; line-height: 1; border: 1px solid var(--line-2); }
+.ref-thumb .rm:hover { background: var(--a2); }
+.ref-note { font-size: 11.5px; color: var(--good); margin-top: 10px; display: flex; align-items: center; gap: 6px; }
